@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight-purple">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#080814" />
+  <meta name="description" content="NEBULA is a premium mobile-first Python IDE PWA." />
+  <title>NEBULA — Mobile Python IDE</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/themes.css" />
+  <link rel="stylesheet" href="./css/editor.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <header class="topbar keyboard-aware">
+      <button class="icon-button" id="btn-palette" aria-label="Open command palette" title="Command palette">
+        <span>⌘</span>
+      </button>
+      <div class="brand" aria-label="NEBULA">
+        <span class="brand-mark">✦</span>
+        <span class="brand-text">NEBULA</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="save-status" class="save-status" role="status" aria-live="polite">Saved</span>
+        <button class="icon-button" id="btn-run" aria-label="Run current file" title="Run current file">▶</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="workspace-section is-active" id="section-editor" aria-labelledby="nav-editor">
+        <div class="editor-panel">
+          <div class="tabstrip" id="tabstrip" role="tablist" aria-label="Open files"></div>
+          <div class="editor-host" id="editor-host">
+            <div id="codemirror-host" class="codemirror-host"></div>
+            <textarea id="fallback-editor" class="fallback-editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Code editor fallback"></textarea>
+            <div id="editor-empty" class="editor-empty">
+              <div class="empty-orb"></div>
+              <h2>No file open</h2>
+              <p>Create a Python file from Explorer to start coding.</p>
+              <button class="button primary" id="btn-new-file-empty">New Python file</button>
+            </div>
+          </div>
+          <div class="programming-toolbar" id="programming-toolbar" aria-label="Programming keyboard toolbar">
+            <div class="programming-toolbar-scroll" id="programming-toolbar-scroll"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace-section" id="section-terminal" aria-labelledby="nav-terminal">
+        <div class="panel-page terminal-page">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Runtime</p>
+              <h2>Python Terminal</h2>
+            </div>
+            <span id="runtime-status" class="status-pill">Not initialized</span>
+          </div>
+          <div class="notice-card">
+            <strong>Phase 1 foundation.</strong>
+            <p>The terminal UI is present, but Pyodide is intentionally not loaded yet. Phase 2 will initialize the real Python runtime, persistent session, stdout/stderr capture and execution.</p>
+          </div>
+          <div class="terminal-log" id="terminal-log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="workspace-section" id="section-explorer" aria-labelledby="nav-explorer">
+        <div class="panel-page explorer-page">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Project</p>
+              <h2>Explorer</h2>
+            </div>
+            <div class="header-actions">
+              <button class="button ghost" id="btn-import-file">Import</button>
+              <button class="button primary" id="btn-new-file">New file</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <input id="project-name" class="text-input" aria-label="Project name" />
+            <button class="button ghost" id="btn-rename-project">Rename</button>
+          </div>
+          <input id="file-filter" class="text-input" type="search" placeholder="Filter files…" autocomplete="off" />
+          <div class="section-title-row">
+            <h3>Files</h3>
+            <span id="file-count" class="muted"></span>
+          </div>
+          <div class="file-list" id="file-list" role="list"></div>
+        </div>
+      </section>
+
+      <section class="workspace-section" id="section-tools" aria-labelledby="nav-tools">
+        <div class="panel-page tools-page">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Utilities</p>
+              <h2>Tools</h2>
+            </div>
+          </div>
+          <div class="tool-grid">
+            <article class="tool-card">
+              <h3>Current file analytics</h3>
+              <dl class="stats-list" id="file-stats">
+                <div><dt>Lines</dt><dd data-stat="lines">0</dd></div>
+                <div><dt>Characters</dt><dd data-stat="chars">0</dd></div>
+                <div><dt>Functions</dt><dd data-stat="functions">0</dd></div>
+                <div><dt>Classes</dt><dd data-stat="classes">0</dd></div>
+              </dl>
+            </article>
+            <article class="tool-card">
+              <h3>Find in current file</h3>
+              <div class="field-row">
+                <input id="tool-search" class="text-input" placeholder="Search text…" autocomplete="off" />
+                <button class="button ghost" id="btn-tool-search">Find</button>
+              </div>
+              <p class="muted small">Uses the real editor search panel when CodeMirror is available.</p>
+            </article>
+            <article class="tool-card">
+              <h3>Saved snippets</h3>
+              <div class="field-row">
+                <input id="snippet-name" class="text-input" placeholder="Snippet name" autocomplete="off" />
+                <button class="button ghost" id="btn-save-snippet">Save selection</button>
+              </div>
+              <div class="snippet-list" id="snippet-list"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace-section" id="section-settings" aria-labelledby="nav-settings">
+        <div class="panel-page settings-page">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Workspace</p>
+              <h2>Settings</h2>
+            </div>
+          </div>
+          <div id="settings-form" class="settings-form"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav keyboard-aware" aria-label="Primary navigation">
+      <button class="nav-button is-active" id="nav-editor" data-section="editor"><span>Editor</span></button>
+      <button class="nav-button" id="nav-terminal" data-section="terminal"><span>Terminal</span></button>
+      <button class="nav-button" id="nav-explorer" data-section="explorer"><span>Explorer</span></button>
+      <button class="nav-button" id="nav-tools" data-section="tools"><span>Tools</span></button>
+      <button class="nav-button" id="nav-settings" data-section="settings"><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <div class="palette-overlay" id="palette-overlay" hidden>
+    <div class="palette-sheet" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input id="palette-input" class="palette-input" placeholder="Type a command or file name…" autocomplete="off" />
+      <div id="palette-results" class="palette-results" role="listbox"></div>
+    </div>
+  </div>
+
+  <input id="import-file-input" type="file" multiple hidden />
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
